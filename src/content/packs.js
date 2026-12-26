@@ -2,12 +2,14 @@
 export default {
   ar: {"dialogues":[1,2,6,8],"audio":false},
   bn: {"dialogues":[1,2,6,8],"audio":false},
+  de: {"dialogues":[1,2,6,8],"audio":true},
   es: {"dialogues":[1,2,6,8],"audio":true},
   fa: {"dialogues":[1,2,6,8],"audio":true},
   fr: {"dialogues":[1,2,6,8],"audio":true},
   gu: {"dialogues":[1,2,6,8],"audio":false},
   hi: {"dialogues":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20],"audio":true},
   id: {"dialogues":[1,2,6,8],"audio":false},
+  it: {"dialogues":[1,2,6,8],"audio":true},
   ja: {"dialogues":[1,2,6,8],"audio":false},
   ko: {"dialogues":[1,2,6,8],"audio":false},
   ml: {"dialogues":[1,2,6,8],"audio":false},
@@ -16,7 +18,10 @@ export default {
   pt: {"dialogues":[1,2,6,8],"audio":true},
   ta: {"dialogues":[1,2,6,8],"audio":false},
   te: {"dialogues":[1,2,6,8],"audio":false},
+  th: {"dialogues":[1,2,6,8],"audio":false},
+  tr: {"dialogues":[1,2,6,8],"audio":false},
   ur: {"dialogues":[1,2,6,8],"audio":true},
   vi: {"dialogues":[1,2,6,8],"audio":true},
+  yue: {"dialogues":[1,2,6,8],"audio":false},
   zh: {"dialogues":[1,2,6,8],"audio":true}
 };
