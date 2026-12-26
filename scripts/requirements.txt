@@ -1,0 +1,3 @@
+# for make_audio.py. sherpa-onnx 2 no longer includes the phonemizer that Piper voices need.
+kokoro-onnx
+sherpa-onnx<1.13

@@ -1,0 +1,31 @@
+# CCL Prep
+
+Practice for the NAATI Credentialed Community Language (CCL) test: a different two-dialogue test every time, a score out of 90, a study plan for the test date, and a method for every kind of segment. All 55 languages in NAATI's list can be chosen.
+
+- `npm run dev` starts the site. `npm run build` builds it. Vercel deploys every push to `main`.
+- `npm run check` checks segment length, the balance of the two languages, language files and recordings.
+- After changing dialogues, languages or recordings, run `node scripts/build-index.mjs`.
+
+## Content
+
+`src/content/dialogues.js` has the dialogues, one line for each segment: speaker, kinds of difficulty, English, and the pieces of meaning that are marked. All of it is original, because NAATI's own material is copyrighted.
+
+`src/content/lang/<code>.js` has the other side of the dialogues, line for line. **To add a language**, copy `hi.js`, start each dialogue with `@number`, and write one line for each segment: what the person says for `L`, a good interpretation for `E`. A language with two or more dialogues gets complete tests. A language without a file gets the English speaker's lines only. The languages were written by AI and have not been checked by native speakers.
+
+## Recordings
+
+`public/audio/en` and `public/audio/<code>`. Languages without recordings use the voice on the person's device, or show the line to read when there is none. Voices are chosen in `scripts/voices.json`, only from voices with a licence that clearly allows this use.
+
+    pip install -r scripts/requirements.txt
+    node scripts/dump-audio.mjs hi jobs.json
+    python scripts/make_audio.py jobs.json public/audio <folder with the models>
+
+Kokoro (Apache 2.0): English, Hindi, Mandarin and others. Piper voices: Nepali (Google, CC BY-SA 4.0), Urdu (Fasih, MIT), Vietnamese (VAIS1000, CC BY 4.0), others CC0.
+
+## Score
+
+NAATI publishes the pass mark (63 of 90, at least 29 in each dialogue) but not the cost of each error. The amounts in `src/lib/scoring.js` are our estimate, and the site says so.
+
+## Accounts and email
+
+As on the IELTS site: no passwords, the link in the email is the key, and only a hash of it is stored. `api/account.js` uses Upstash Redis (`KV_REST_API_URL`, `KV_REST_API_TOKEN`) and Gmail (`GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD`). Without these settings the site works, and plans stay in the browser.

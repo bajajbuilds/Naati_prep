@@ -1,0 +1,23 @@
+{
+  "en": {"engine": "kokoro", "lang": "en-gb", "f": "bf_emma", "f2": "bf_isabella", "m": "bm_george", "m2": "bm_lewis", "speed": 1.0},
+  "hi": {"engine": "kokoro", "lang": "hi", "f": "hf_alpha", "f2": "hf_beta", "m": "hm_omega", "m2": "hm_psi"},
+  "zh": {"engine": "piper", "f": "kokoro-multi-lang-v1_0", "m": "kokoro-multi-lang-v1_0", "sid": {"f": 47, "f2": 46, "m": 50, "m2": 52}},
+  "ne": {"engine": "piper", "f": "vits-piper-ne_NP-google-medium", "m": "vits-piper-ne_NP-google-medium", "sid": {"f": 0, "m": 0}},
+  "ur": {"engine": "piper", "f": "vits-piper-ur_PK-fasih-medium", "m": "vits-piper-ur_PK-fasih-medium"},
+  "vi": {"engine": "piper", "f": "vits-piper-vi_VN-vais1000-medium", "m": "vits-piper-vi_VN-vais1000-medium"},
+  "fa": {"engine": "piper", "f": "vits-piper-fa_IR-amir-medium", "m": "vits-piper-fa_IR-amir-medium"},
+  "es": {"engine": "kokoro", "lang": "es", "f": "ef_dora", "m": "em_alex"},
+  "fr": {"engine": "kokoro", "lang": "fr-fr", "f": "ff_siwis"},
+  "it": {"engine": "kokoro", "lang": "it", "f": "if_sara", "m": "im_nicola"},
+  "pt": {"engine": "kokoro", "lang": "pt-br", "f": "pf_dora", "m": "pm_alex"},
+  "cs": {"engine": "piper", "f": "vits-piper-cs_CZ-jirka-medium", "m": "vits-piper-cs_CZ-jirka-medium"},
+  "de": {"engine": "piper", "f": "vits-piper-de_DE-thorsten-medium", "m": "vits-piper-de_DE-thorsten-medium"},
+  "el": {"engine": "piper", "f": "vits-piper-el_GR-rapunzelina-low", "m": "vits-piper-el_GR-rapunzelina-low"},
+  "fi": {"engine": "piper", "f": "vits-piper-fi_FI-harri-medium", "m": "vits-piper-fi_FI-harri-medium"},
+  "hu": {"engine": "piper", "f": "vits-piper-hu_HU-anna-medium", "m": "vits-piper-hu_HU-anna-medium"},
+  "nl": {"engine": "piper", "f": "vits-piper-nl_NL-ronnie-medium", "m": "vits-piper-nl_NL-ronnie-medium"},
+  "pl": {"engine": "piper", "f": "vits-piper-pl_PL-gosia-medium", "m": "vits-piper-pl_PL-gosia-medium"},
+  "ro": {"engine": "piper", "f": "vits-piper-ro_RO-mihai-medium", "m": "vits-piper-ro_RO-mihai-medium"},
+  "ru": {"engine": "piper", "f": "vits-piper-ru_RU-denis-medium", "m": "vits-piper-ru_RU-denis-medium"},
+  "uk": {"engine": "piper", "f": "vits-piper-uk_UA-ukrainian_tts-medium", "m": "vits-piper-uk_UA-ukrainian_tts-medium"}
+}
