@@ -104,7 +104,7 @@ function Session({ L, groups, items, cfg, stream, answers, setAnswers, finish, k
         <div className={`bubble you ${en ? 'l' : 'e'} ${state === 'answer' ? 'on' : ''}`}><b>You</b><span>into {en ? L.name : 'English'}</span></div>
         <p className="status" role="status">{state === 'play' ? 'Listen and take notes' : state === 'read' ? 'Read this once, take notes, then look away' : state === 'answer' ? (stream ? 'Speak now. You are being recorded' : 'Speak now') : ' '}</p>
         {state === 'answer' && <div className="five" aria-hidden="true"><i style={{ width: `${Math.max(0, 100 - wait * 20)}%` }} /></div>}
-        <div className="row">{state === 'answer' && <button autoFocus className="btn big" onClick={submit}>Finish this segment</button>}{state === 'read' && <button autoFocus className="btn big" onClick={() => answer()}>Hide it and answer</button>}
+        <div className="row">{state === 'answer' && <button autoFocus className="btn big" onClick={submit}>Finish this segment</button>}{state === 'read' && <button autoFocus className="btn big" onClick={() => { setState('busy'); answer(); }}>Hide it and answer</button>}
           {(state === 'answer' || (state === 'play' && !cfg.exam)) && <button className="btn ghost" onClick={repeat}>{state === 'play' ? 'Start again' : 'Repeat the segment'}{state === 'answer' && <small> {used === 0 ? '(free once)' : '(costs marks)'}</small>}</button>}</div>
         {!cfg.exam && <label className="speed">Speed <select value={rate} onChange={(e) => setRate(+e.target.value)}><option value="0.85">Slower</option><option value="1">Normal</option><option value="1.15">Faster</option></select></label>}
         {over && <p className="pen">The 20 minutes have passed. Finish this segment and the test ends.</p>}</>}

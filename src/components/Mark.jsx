@@ -1,9 +1,12 @@
+import { useEffect, useState } from 'react';
 import { KINDS } from '../content/kinds.js';
 import { FLAGS, isMarked, segmentLoss } from '../lib/scoring.js';
 const LEVELS = [['kept', 'Kept'], ['part', 'Partly'], ['lost', 'Lost']];
 
 /** One segment with the recording, the source, a good answer, and buttons to mark each piece of meaning. */
 export default function Mark({ x, a, L, set, open = true }) {
+  // stays open after the last piece is marked, so that the delivery boxes can still be ticked
+  const [shown, setShown] = useState(!!open); useEffect(() => { if (open) setShown(true); }, [open]);
   const m = a.mark || {}, en = x.seg.who === 'E', unit = (i, v) => set({ ...m, units: { ...m.units, [i]: v } }), all = (v) => set({ ...m, units: Object.fromEntries(x.seg.units.map((_, i) => [i, v])) });
   const src = en ? { lang: 'en' } : { lang: L.speech, dir: L.dir }, out = en ? { lang: L.speech, dir: L.dir } : { lang: 'en' }, loss = segmentLoss(m, a.auto);
   const body = <>
@@ -17,5 +20,5 @@ export default function Mark({ x, a, L, set, open = true }) {
     {(a.auto?.late || a.auto?.pause || a.repeats > 0) && <p className="fine">Measured for you: {[a.auto?.late && 'you started more than five seconds after the chime', a.auto?.pause && `there was a silence of about ${Math.round(a.longest)} seconds`, a.repeats > 0 && `you repeated this segment ${a.repeats === 1 ? 'once' : `${a.repeats} times`}`].filter(Boolean).join(', ')}.</p>}
   </>;
   const head = <><b>Segment {x.seg.n}</b> <span>{en ? `English into ${L.name}` : `${L.name} into English`}. {x.seg.kinds.map((k) => KINDS[k]).join(', ')}</span><em className={isMarked(x.seg, m) ? (loss ? 'minus' : 'zero') : ''}>{isMarked(x.seg, m) ? (loss ? `−${loss}` : 'No loss') : 'To mark'}</em></>;
-  return open === null ? <div className="mark solo"><p className="mhead">{head}</p>{body}</div> : <details className="mark" open={open || undefined}><summary>{head}</summary>{body}</details>;
+  return open === null ? <div className="mark solo"><p className="mhead">{head}</p>{body}</div> : <details className="mark" open={shown} onToggle={(e) => setShown(e.currentTarget.open)}><summary>{head}</summary>{body}</details>;
 }
