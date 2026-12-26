@@ -18,7 +18,7 @@ export function makePlan(p) {
   const prev = p.prev ? p.prev[0] + p.prev[1] : null, gap = prev == null ? 15 : Math.max(0, p.target - prev), buildShare = gap > 20 ? 0.6 : gap > 8 ? 0.5 : 0.35;
   const tests = series(L, 20, rnd), kinds = [...mix(['num', 'cond', 'long', 'list']), ...mix(['ask', 'term', 'idiom'])], topics = mix(Object.keys(DOMAINS).filter((d) => INDEX.some((x) => x.domain === d)));
   let nt = 0, nk = 0, nw = 0, ns = 0;
-  const test = () => { const id = tests[nt++ % tests.length]; return { kind: 'exam', id, lang: L, mins: 40, to: `/practice/${L}/${id}`, text: `${full ? 'Full test' : 'Two dialogues, English into ' + name}: ${id.split('-').map((i) => INDEX.find((d) => d.id === +i).title).join(' and ')}. Then mark every segment` }; };
+  const test = () => { const id = tests[nt++ % tests.length]; return { kind: 'exam', id, lang: L, mins: 40, to: `/practice/${L}/${id}`, text: `${full ? 'Full test' : 'Two dialogues, English into ' + name}: ${id.split('-').map((i) => INDEX.find((d) => d.id === +i).title).join(', then ')}. Then mark every segment` }; };
   const single = () => { const id = tests[nt++ % tests.length].split('-')[0]; return { kind: 'exam', id, lang: L, mins: 20, to: `/practice/${L}/${id}`, text: `One dialogue in practice mode: ${INDEX.find((d) => d.id === +id).title}` }; };
   const learn = (k) => ({ kind: 'learn', mins: 15, to: `/learn/segments#${k}`, text: `Method: ${KINDS[k].toLowerCase()}` });
   const dir = p.weak === 'E' || p.weak === 'L' ? p.weak : null;
