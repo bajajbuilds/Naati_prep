@@ -62,13 +62,13 @@ export async function POST(req) {
       const email = String(b.email || '').trim().toLowerCase(); if (!isEmail(email)) return fail('Please check the email address.');
       const no = await mayEmail(ip, email); if (no) return fail(no, 429);
       // The token goes only to the inbox, never back to the browser. So nobody can open an account for an address that is not theirs.
-      const token = randomBytes(24).toString('base64url'), k = `account:${hash(token)}`;
+      const token = randomBytes(24).toString('base64url'), k = `naati:account:${hash(token)}`;
       await redis(['SET', k, JSON.stringify({ profile: p, email, results: [], made: new Date().toISOString() }), 'EX', NEW]);
       if (!(await mail(p, email, token))) { await redis(['DEL', k]); return fail('The email could not be sent. Please check the address, or try again later.', 502); }
       return json({ ok: true });
     }
     if (typeof b.token !== 'string' || !/^[A-Za-z0-9_-]{22,64}$/.test(b.token)) return fail('This link is not valid.', 404);
-    const k = `account:${hash(b.token)}`, [text] = await redis(['GET', k]);
+    const k = `naati:account:${hash(b.token)}`, [text] = await redis(['GET', k]);
     if (!text) return fail('This link has expired, or the account was deleted.', 404);
     const acc = JSON.parse(text), save = () => redis(['SET', k, JSON.stringify(acc), 'EX', KEEP]);
     if (b.action === 'get') { await redis(['EXPIRE', k, KEEP]); return json({ profile: { ...acc.profile, email: acc.email }, results: acc.results }); }

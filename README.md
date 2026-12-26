@@ -28,4 +28,4 @@ NAATI publishes the pass mark (63 of 90, at least 29 in each dialogue) but not t
 
 ## Accounts and email
 
-As on the IELTS site: no passwords, the link in the email is the key, and only a hash of it is stored. `api/account.js` uses Upstash Redis (`KV_REST_API_URL`, `KV_REST_API_TOKEN`) and Gmail (`GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD`). Without these settings the site works, and plans stay in the browser.
+As on the IELTS site: no passwords, the link in the email is the key, and only a hash of it is stored. `api/account.js` uses Upstash Redis (`KV_REST_API_URL`, `KV_REST_API_TOKEN`; the database is shared with the IELTS site, so every key starts with `naati:`) and Gmail (`GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD`). Without these settings the site works, and plans stay in the browser.

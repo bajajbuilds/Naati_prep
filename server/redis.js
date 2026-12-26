@@ -1,4 +1,4 @@
-// Upstash Redis over its REST interface.
+// Upstash Redis over its REST interface. The free database is shared with other sites, so every key here starts with "naati:".
 const url = () => process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const key = () => process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 export const hasStore = () => !!(url() && key());
@@ -9,6 +9,6 @@ export async function redis(...commands) {
 }
 /** Counts one use and says whether the limit has been passed. */
 export async function overLimit(name, max, seconds) {
-  const [n] = await redis(['INCR', `limit:${name}`], ['EXPIRE', `limit:${name}`, seconds, 'NX']);
+  const [n] = await redis(['INCR', `naati:limit:${name}`], ['EXPIRE', `naati:limit:${name}`, seconds, 'NX']);
   return n > max;
 }
