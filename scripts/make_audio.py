@@ -29,11 +29,22 @@ def sherpa(name):
             cache[name] = s.OfflineTts(s.OfflineTtsConfig(model=cfg, rule_fsts=','.join(f'{d}/{x}-zh.fst' for x in ('phone', 'date', 'number')))); return cache[name]
         cache[name] = s.OfflineTts(s.OfflineTtsConfig(model=s.OfflineTtsModelConfig(vits=s.OfflineTtsVitsModelConfig(model=onnx, lexicon=lex, data_dir=data, tokens=f'{d}/tokens.txt'), num_threads=1 if n > 1 else 4), rule_fsts=fst))
     return cache[name]
+def letters(name, text, sid):
+    """Piper voices that were trained on letters, not on sounds. sherpa-onnx cannot run those."""
+    if name not in cache:
+        import glob
+        o = glob.glob(f'{models}/{name}/*.onnx')[0]; cache[name] = (ort.InferenceSession(o), json.load(open(o + '.json')))
+    net, c = cache[name]; m = c['phoneme_id_map']; ids = [m['^'][0], m['_'][0]]
+    for ch in text.lower().replace('’', "'").replace('«', '').replace('»', ''): ids += [m[ch][0], m['_'][0]]
+    ids.append(m['$'][0]); k = c['inference']
+    a = net.run(None, {'input': np.array([ids], np.int64), 'input_lengths': np.array([len(ids)], np.int64), 'scales': np.array([k['noise_scale'], k['length_scale'], k['noise_w']], np.float32), 'sid': np.array([sid], np.int64)})[0]
+    return a.squeeze().astype(np.float32), c['audio']['sample_rate']
 for i, j in enumerate(jobs):
     path = os.path.join(out, j['file'])
     if i % n != shard or os.path.exists(path): continue
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if j['engine'] == 'kokoro': a, sr = kokoro().create(j['text'], voice=j['voice'], speed=(j.get('speed') or 1.0), lang=j['lang'])
+    elif j['engine'] == 'letters': a, sr = letters(j['voice'], j['text'], j.get('sid') or 0)
     else:
         r = sherpa(j['voice']).generate(j['text'], sid=j.get('sid') or 0, speed=(j.get('speed') or 1.0)); a, sr = np.array(r.samples, dtype=np.float32), r.sample_rate
     assert sr and len(a) > sr, f'no sound for {j["file"]}'
