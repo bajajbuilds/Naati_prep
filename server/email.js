@@ -1,9 +1,11 @@
 import nodemailer from 'nodemailer';
 import { makePlan, niceDate } from '../src/lib/plan.js';
 
-// The address is in GMAIL_ADDRESS and the app password in GMAIL_APP_PASSWORD. GMAIL_USER is read for either, as on the IELTS site.
-const address = () => [process.env.GMAIL_ADDRESS, process.env.GMAIL_USER].map((x) => (x || '').trim()).find((x) => x.includes('@'));
-const password = () => [process.env.GMAIL_APP_PASSWORD, process.env.GMAIL_USER].map((x) => (x || '').replace(/\s/g, '')).find((x) => /^[a-z]{16}$/i.test(x));
+// The address belongs in GMAIL_ADDRESS and the app password in GMAIL_APP_PASSWORD. Each is recognised by its shape,
+// so the emails also work if the two were saved under each other's names or under GMAIL_SENDER.
+const saved = () => [process.env.GMAIL_ADDRESS, process.env.GMAIL_APP_PASSWORD, process.env.GMAIL_SENDER].map((x) => (x || '').trim());
+const address = () => saved().find((x) => x.includes('@'));
+const password = () => saved().map((x) => x.replace(/\s/g, '')).find((x) => /^[a-z]{16}$/i.test(x));
 export const hasMail = () => !!(address() && password());
 export const site = () => process.env.SITE_URL || `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || 'localhost'}`;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
