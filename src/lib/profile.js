@@ -35,13 +35,12 @@ export async function api(body) {
 }
 let st; export const apiStatus = () => (st ||= fetch('/api/account').then((r) => (r.ok && r.headers.get('content-type')?.includes('json') ? r.json() : {})).catch(() => ({})));
 
-const small = ({ note, ...a }) => a;
 let timer;
 export function syncResults() {
   clearTimeout(timer);
   timer = setTimeout(async () => {
     const id = person(), token = profile()?.token; if (!token) return;
-    try { const r = await api({ action: 'results', token, results: attempts().slice(0, 100).map(small) }); if (person() === id) mergeAttempts(r.results); } catch { /* try again next time */ }
+    try { const r = await api({ action: 'results', token, results: attempts() }); if (person() === id) mergeAttempts(r.results); } catch { /* try again next time */ }
   }, 400);
 }
 onAttempt(syncResults);

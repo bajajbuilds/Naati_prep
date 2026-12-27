@@ -1,5 +1,7 @@
+import { useSyncExternalStore } from 'react';
+import { dropClips } from './clips.js';
 // Everything is kept per person, so that several people can share one browser. 'guest' is somebody without a plan yet.
-const ROOT = 'naati-prep:', KEY = 'attempts', SEEN = 'seen:', DONE = 'done';
+const ROOT = 'naati-prep:', KEY = 'attempts', OPEN = 'open', SEEN = 'seen:', DONE = 'done';
 const raw = (k) => { try { return JSON.parse(localStorage.getItem(ROOT + k)); } catch { return null; } };
 const put = (k, v) => { try { v == null ? localStorage.removeItem(ROOT + k) : localStorage.setItem(ROOT + k, JSON.stringify(v)); } catch { /* storage full or blocked: practice still works */ } };
 let list = raw('people') || [], who = raw('who') || 'guest';
@@ -10,17 +12,36 @@ export const people = () => list;
 export const person = () => who;
 export const setPerson = (id) => { who = id; put('who', id); };
 export const savePeople = (l) => { list = l; put('people', l); };
-export const erase = (id) => keysOf(id).forEach((k) => localStorage.removeItem(k));
+export const erase = (id) => { try { JSON.parse(localStorage.getItem(at(OPEN, id)) || '[]').forEach((o) => dropClips(o.uid)); } catch { /* nothing saved */ } keysOf(id).forEach((k) => localStorage.removeItem(k)); };
 /** What a guest did belongs to them once they make a plan. */
 export const adoptGuest = (id) => keysOf('guest').forEach((k) => { try { localStorage.setItem(at(k.slice(at('', 'guest').length), id), localStorage.getItem(k)); localStorage.removeItem(k); } catch { /* ignore */ } });
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(at(k))) ?? d; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem(at(k), JSON.stringify(v)); } catch { /* storage full or blocked: practice still works */ } };
 
 const listeners = new Set(); export const onAttempt = (f) => listeners.add(f);
+// Pages that show results draw again when the results or the unfinished tests change.
+const views = new Set(); let version = 0; const changed = () => { version++; views.forEach((f) => f()); };
+export const useSaved = () => useSyncExternalStore((f) => { views.add(f); return () => views.delete(f); }, () => version);
+const MAX = 200, newest = (l) => l.sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, MAX);
 export const attempts = () => read(KEY, []);
-export const saveAttempt = (a) => { write(KEY, [{ ...a, date: new Date().toISOString() }, ...attempts()].slice(0, 200)); listeners.forEach((f) => f()); };
-export const mergeAttempts = (more) => { if (!Array.isArray(more) || !more.length) return; const have = new Set(attempts().map((a) => a.date)); const add = more.filter((a) => a?.date && !have.has(a.date)); if (add.length) write(KEY, [...attempts(), ...add].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 200)); };
-export const clearAttempts = () => { try { localStorage.removeItem(at(KEY)); } catch { /* ignore */ } };
+const store = (l) => { write(KEY, newest(l)); changed(); listeners.forEach((f) => f()); };
+/** Saves a result, or changes the one with the same date. The date is its key. */
+export const saveAttempt = (a) => { const old = attempts(), was = old.find((x) => x.date === a.date); store([{ ...was, ...a, ...(was && { edited: new Date().toISOString() }) }, ...old.filter((x) => x !== was)]); };
+export const saveNote = (date, note) => { if (attempts().some((a) => a.date === date && (a.note || '') !== note)) saveAttempt({ date, note }); };
+/** Results from the account. When a result was changed on two devices, the latest change wins. */
+export const mergeAttempts = (more) => {
+  if (!Array.isArray(more) || !more.length) return; const all = new Map(attempts().map((a) => [a.date, a])); let any = false;
+  more.forEach((a) => { const was = all.get(a?.date); if (a?.date && (!was || (a.edited || '') > (was.edited || ''))) { all.set(a.date, { ...was, ...a }); any = true; } });
+  if (any) { write(KEY, newest([...all.values()])); changed(); }
+};
+export const clearAttempts = () => { try { localStorage.removeItem(at(KEY)); } catch { /* ignore */ } changed(); };
+
+// Tests that were started and are not marked yet, latest first. key: the address of the test. A test is saved after every segment, so closing the page loses nothing.
+export const openTests = () => read(OPEN, []);
+export const openTest = (key) => openTests().find((o) => o.key === key) || null;
+const setOpen = (l) => { const kept = l.slice(0, 6); openTests().filter((o) => !kept.some((x) => x.uid === o.uid)).forEach((o) => dropClips(o.uid)); write(OPEN, kept); changed(); };
+export const saveOpen = (o) => setOpen([{ ...o, at: new Date().toISOString() }, ...openTests().filter((x) => x.key !== o.key)]);
+export const dropOpen = (key) => { if (openTest(key)) setOpen(openTests().filter((x) => x.key !== key)); };
 
 // Dialogues already met in a language, most recent first. The random picker uses this to avoid repeats.
 export const seenIds = (lang) => read(SEEN + lang, []);

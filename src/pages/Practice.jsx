@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { OpenTests } from '../components/Summary.jsx';
 import LangPick from '../components/LangPick.jsx';
 import { DOMAINS, KINDS } from '../content/kinds.js';
 import { isFull, langOf } from '../lib/langs.js';
@@ -15,6 +16,7 @@ function Lists({ l }) {
   const L = langOf(l), full = isFull(l), list = usable(l), seen = seenIds(l), weak = weakKinds(l), draw = (avoid) => pickTest(l, { seen, weak, avoid }), [id, setId] = useState(() => draw([]));
   return <>
     {!full && <p className="notice">The {L.name} side of the dialogues is not written yet. For now you practise the English half: you hear the English speaker and interpret into {L.name}.</p>}
+    <OpenTests lang={l} />
     <section className="mod"><h2>Your next test</h2><ol className="briefs">{id.split('-').map((i) => dialogue(i)).map((d) => <li key={d.id}><b>{d.title}</b><span>{DOMAINS[d.domain]}</span></li>)}</ol>
       <div className="row"><Link className="btn" to={`/practice/${l}/${id}`}>Open this test</Link><button className="btn ghost" onClick={() => setId(draw(id.split('-').map(Number)))}>Give me another</button></div><p className="fine">You get a different pair every time. Dialogues you have not met come first. {list.length} dialogues make {(list.length * (list.length - 1)) / 2} different tests in {L.name}.</p></section>
     <h2 id="drills">Drill one kind of difficulty</h2><p>Eight segments from different dialogues. {weak.length > 0 && `Your weakest so far: ${weak.map((k) => KINDS[k].toLowerCase()).join(', ')}.`}</p>

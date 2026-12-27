@@ -26,6 +26,12 @@ Kokoro (Apache 2.0): English, Hindi, Mandarin and others. Piper voices: Nepali (
 
 NAATI publishes the pass mark (63 of 90, at least 29 in each dialogue) but not the cost of each error. The amounts in `src/lib/scoring.js` are our estimate, and the site says so.
 
+## Results, notes, pause and the home page
+
+- A test is saved by itself once every segment is marked (`saveAttempt` in `src/lib/store.js`). If more than half of the segments were not answered, the person decides. The date is the key of a result, and `edited` decides which version wins when two devices changed it. Notes and scores go to the account. The marks of each segment stay in the browser.
+- Unfinished tests are kept under `open` in the same storage, and their recordings in IndexedDB (`src/lib/clips.js`). They are saved after every step, so a closed page loses at most the current segment. A pause keeps the exact time left, and the interrupted segment starts again.
+- `src/lib/summary.js` makes the sentences and chart data for the home page and the results page. `src/components/Charts.jsx` draws them.
+
 ## Accounts and email
 
 As on the IELTS site: no passwords, the link in the email is the key, and only a hash of it is stored. `api/account.js` uses Upstash Redis (`KV_REST_API_URL`, `KV_REST_API_TOKEN`; the database is shared with the IELTS site, so every key starts with `naati:`) and Gmail (`GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD`; `GMAIL_SENDER` is read for either). Without these settings the site works, and plans stay in the browser. A changed setting takes effect only after the next deployment. `GET /api/account` then says whether accounts and emails are on.

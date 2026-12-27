@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { doneTasks, setDone, profile } from '../lib/profile.js';
 import { attempts } from '../lib/store.js';
+import { dayOf } from '../lib/today.js';
 
 /** Tasks that are ticked, or that are exams with a saved result since the plan began. */
 export function useDone() {
   const [keys, set] = useState(doneTasks);
   const from = profile()?.start, tries = attempts();
-  const is = (t) => keys[t.key] ?? ((t.kind === 'exam' || t.kind === 'drill') && tries.some((a) => a.lang === t.lang && a.id === t.id && a.date.slice(0, 10) >= from));
+  const is = (t) => keys[t.key] ?? ((t.kind === 'exam' || t.kind === 'drill') && tries.some((a) => a.lang === t.lang && a.id === t.id && dayOf(a.date) >= from));
   return [is, (t) => { const k = { ...keys, [t.key]: !is(t) }; set(k); setDone(k); }];
 }
 

@@ -5,7 +5,7 @@ import { hasMail, sendPlan } from '../server/email.js';
 import { KINDS } from '../src/content/kinds.js';
 import { langOf } from '../src/lib/langs.js';
 
-const DAY = 86400, NEW = 7 * DAY, KEEP = 400 * DAY;
+const DAY = 86400, NEW = 7 * DAY, KEEP = 400 * DAY, MAX = 200;
 const hash = (s) => createHash('sha256').update(s).digest('hex');
 const json = (b, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const fail = (error, status = 400) => json({ error }, status);
@@ -30,8 +30,8 @@ const isEmail = (s) => typeof s === 'string' && s.length <= 120 && /^[^\s@<>,;:"
 function cleanResults(list) {
   if (!Array.isArray(list)) return [];
   const num = (x, max) => (typeof x === 'number' && x >= 0 && x <= max ? x : undefined);
-  return list.slice(0, 100).filter((a) => a && langOf(a.lang) && /^(\d{1,3}(-\d{1,3})?|drill-[a-z]{2,8})$/.test(String(a.id)) && typeof a.date === 'string' && !Number.isNaN(Date.parse(a.date))).map((a) => ({
-    lang: a.lang, id: a.id, mode: a.mode === 'exam' ? 'exam' : 'practice', half: a.half === true || undefined, scores: Array.isArray(a.scores) && a.scores.length <= 2 && a.scores.every(mark) ? a.scores : null, right: num(a.right, 500), total: num(a.total, 500), minutes: num(a.minutes, 1000), date: new Date(a.date).toISOString(),
+  return list.slice(0, MAX).filter((a) => a && langOf(a.lang) && /^(\d{1,3}(-\d{1,3})?|drill-[a-z]{2,8})$/.test(String(a.id)) && typeof a.date === 'string' && !Number.isNaN(Date.parse(a.date))).map((a) => ({
+    lang: a.lang, id: a.id, mode: a.mode === 'exam' ? 'exam' : 'practice', half: a.half === true || undefined, scores: Array.isArray(a.scores) && a.scores.length <= 2 && a.scores.every(mark) ? a.scores : null, right: num(a.right, 500), total: num(a.total, 500), minutes: num(a.minutes, 1000), date: new Date(a.date).toISOString(), pauses: num(a.pauses, 500), note: typeof a.note === 'string' ? a.note.slice(0, 1000) : undefined, edited: typeof a.edited === 'string' && !Number.isNaN(Date.parse(a.edited)) ? new Date(a.edited).toISOString() : undefined,
     byKind: a.byKind && typeof a.byKind === 'object' ? Object.fromEntries(Object.entries(a.byKind).filter(([k, v]) => KINDS[k] && v && num(v.right, 500) != null && num(v.total, 500) != null).map(([k, v]) => [k, { right: v.right, total: v.total }])) : undefined
   }));
 }
@@ -51,7 +51,7 @@ export async function POST(req) {
   const origin = req.headers.get('origin'), host = req.headers.get('x-forwarded-host') || req.headers.get('host');
   let same = false; try { same = !!origin && new URL(origin).host === host; } catch { /* not a web address */ }
   if (!same) return fail('This request did not come from the site.', 403);
-  const raw = await req.text(); if (raw.length > 90000) return fail('Too much data.', 413);
+  const raw = await req.text(); if (raw.length > 400000) return fail('Too much data.', 413);
   let b; try { b = JSON.parse(raw); } catch { return fail('The request could not be read.'); }
   const ip = hash(`ip:${(req.headers.get('x-real-ip') || req.headers.get('x-forwarded-for') || '').split(',')[0].trim()}`).slice(0, 24);
   try {
@@ -79,8 +79,10 @@ export async function POST(req) {
       return json({ profile: { ...p, email: acc.email }, emailed, note });
     }
     if (b.action === 'results') {
-      const all = new Map([...(b.replace === true ? [] : acc.results), ...cleanResults(b.results)].map((a) => [a.date, a]));
-      acc.results = [...all.values()].sort((x, y) => (x.date < y.date ? 1 : -1)).slice(0, 100); await save(); return json({ results: acc.results });
+      // the date is the key. When a result was changed on two devices, the latest change wins
+      const all = new Map((b.replace === true ? [] : acc.results).map((a) => [a.date, a]));
+      cleanResults(b.results).forEach((a) => { const was = all.get(a.date); if (!was || (a.edited || '') >= (was.edited || '')) all.set(a.date, a); });
+      acc.results = [...all.values()].sort((x, y) => (x.date < y.date ? 1 : -1)).slice(0, MAX); await save(); return json({ results: acc.results });
     }
     if (b.action === 'delete') { await redis(['DEL', k]); return json({ ok: true }); }
     return fail('Unknown request.');

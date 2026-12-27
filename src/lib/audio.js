@@ -35,5 +35,5 @@ export function recorder(stream) {
   const buf = new Float32Array(an.fftSize), t0 = performance.now(); let floor = 0.01, first = null, lastLoud = null, longest = 0, n = 0;
   const id = setInterval(() => { an.getFloatTimeDomainData(buf); let s = 0; for (const x of buf) s += x * x; const v = Math.sqrt(s / buf.length), t = (performance.now() - t0) / 1000; if (n++ < 3) floor = Math.max(0.008, Math.min(0.03, v * 2.5)); if (v > floor) { if (first == null) first = t; else longest = Math.max(longest, t - lastLoud); lastLoud = t; } }, 80);
   r.ondataavailable = (e) => e.data.size && chunks.push(e.data); r.start();
-  return { stop: () => new Promise((done) => { clearInterval(id); src.disconnect(); const secs = (performance.now() - t0) / 1000, out = () => done({ url: chunks.length ? URL.createObjectURL(new Blob(chunks, { type: r.mimeType })) : null, secs, first, longest }); if (r.state === 'inactive') return out(); r.onstop = out; r.stop(); }) };
+  return { stop: () => new Promise((done) => { clearInterval(id); src.disconnect(); const secs = (performance.now() - t0) / 1000, out = () => { const blob = chunks.length ? new Blob(chunks, { type: r.mimeType }) : null; done({ blob, url: blob && URL.createObjectURL(blob), secs, first, longest }); }; if (r.state === 'inactive') return out(); r.onstop = out; r.stop(); }) };
 }
