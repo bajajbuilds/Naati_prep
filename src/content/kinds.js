@@ -4,5 +4,5 @@ export const KINDS = {
 };
 export const DOMAINS = {
   health: 'Health', legal: 'Legal', immigration: 'Immigration', education: 'Education', housing: 'Housing', employment: 'Employment',
-  consumer: 'Consumer affairs', finance: 'Banking', tax: 'Tax', social: 'Social services', insurance: 'Insurance', community: 'Community', settlement: 'Aged care'
+  consumer: 'Consumer affairs', finance: 'Banking', tax: 'Tax', social: 'Social services', insurance: 'Insurance', community: 'Community', settlement: 'Aged care', business: 'Business'
 };

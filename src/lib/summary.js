@@ -1,15 +1,15 @@
 // Turns saved results into the sentences and the chart data on the home page and the progress page.
-import { KINDS } from '../content/kinds.js';
+import { DOMAINS, KINDS } from '../content/kinds.js';
 import { dialogue } from './mix.js';
 import { addDays, daysBetween, niceDate } from './plan.js';
 import { verdict } from './scoring.js';
 import { dayOf } from './today.js';
 
-export const typeOf = (a) => (a.id.startsWith('drill-') ? 'drill' : a.scores?.length === 2 ? 'test' : 'one');
-export const TYPES = { test: { name: 'Full tests', max: 90, unit: 'of 90', ticks: [0, 30, 60, 90] }, one: { name: 'Single dialogues', max: 45, unit: 'of 45', ticks: [0, 15, 30, 45] }, drill: { name: 'Drills', max: 100, unit: '% of the meaning kept', ticks: [0, 25, 50, 75, 100] } };
+export const typeOf = (a) => (a.id.startsWith('drill-') ? 'drill' : a.id.startsWith('words-') ? 'words' : a.scores?.length === 2 ? 'test' : 'one');
+export const TYPES = { test: { name: 'Full tests', max: 90, unit: 'of 90', ticks: [0, 30, 60, 90] }, one: { name: 'Single dialogues', max: 45, unit: 'of 45', ticks: [0, 15, 30, 45] }, drill: { name: 'Drills', max: 100, unit: '% of the meaning kept', ticks: [0, 25, 50, 75, 100] }, words: { name: 'Word quizzes', max: 100, unit: '% correct', ticks: [0, 25, 50, 75, 100] } };
 export const valueOf = (a) => (a.scores?.length ? verdict(a.scores).total : Math.round((a.right / Math.max(1, a.total)) * 100));
-export const resultText = (a) => (typeOf(a) === 'drill' || !a.scores?.length ? `${valueOf(a)}%` : `${valueOf(a)}/${TYPES[typeOf(a)].max}`);
-export const nameOf = (a) => (a.id.startsWith('drill-') ? `Drill: ${KINDS[a.id.slice(6)]?.toLowerCase()}` : a.id.split('-').map((i) => dialogue(i)?.title || i).join('; '));
+export const resultText = (a) => (!a.scores?.length ? `${valueOf(a)}%` : `${valueOf(a)}/${TYPES[typeOf(a)].max}`);
+export const nameOf = (a) => (a.id.startsWith('drill-') ? `Drill: ${KINDS[a.id.slice(6)]?.toLowerCase()}` : a.id.startsWith('words-') ? `Word quiz: ${DOMAINS[a.id.slice(6)]?.toLowerCase() || 'all topics'}` : a.id.split('-').map((i) => dialogue(i)?.title || i).join('; '));
 export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
 
@@ -20,9 +20,9 @@ export function trend(values, max) {
   return { now, before, diff, k, dir: Math.abs(diff) < max * 0.025 ? 'same' : diff > 0 ? 'up' : 'down' };
 }
 export function trendText(values, type) {
-  const { max } = TYPES[type], t = trend(values, max), what = { test: 'full test', one: 'dialogue', drill: 'drill' }[type], u = type === 'drill' ? '%' : '';
+  const { max } = TYPES[type], t = trend(values, max), what = { test: 'full test', one: 'dialogue', drill: 'drill', words: 'word quiz' }[type], pc = max === 100, u = pc ? '%' : '', many = type === 'words' ? 'word quizzes' : `${what}s`;
   if (!t) return values.length ? `Do one more ${what} to see whether your results are going up.` : '';
-  const pts = type === 'drill' ? plural(Math.abs(t.diff), 'percentage point') : plural(Math.abs(t.diff), 'mark'), a = t.k === 1 ? `Your latest ${what} was ${t.now}${u}` : `Your last ${t.k} ${what}s average ${t.now}${u}`, b = t.k === 1 ? 'the one before' : `the ${t.k} before`;
+  const pts = pc ? plural(Math.abs(t.diff), 'percentage point') : plural(Math.abs(t.diff), 'mark'), a = t.k === 1 ? `Your latest ${what} was ${t.now}${u}` : `Your last ${t.k} ${many} average ${t.now}${u}`, b = t.k === 1 ? 'the one before' : `the ${t.k} before`;
   return t.dir === 'same' ? `Your results are steady. ${a}, about the same as ${b}.` : `Your results are going ${t.dir}. ${a}, ${pts} ${t.dir === 'up' ? 'more' : 'less'} than ${b}.`;
 }
 const sum = (l) => ({ n: l.length, minutes: l.reduce((n, a) => n + (a.minutes || 0), 0), days: new Set(l.map((a) => dayOf(a.date))).size });

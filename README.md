@@ -35,3 +35,9 @@ NAATI publishes the pass mark (63 of 90, at least 29 in each dialogue) but not t
 ## Accounts and email
 
 As on the IELTS site: no passwords, the link in the email is the key, and only a hash of it is stored. `api/account.js` uses Upstash Redis (`KV_REST_API_URL`, `KV_REST_API_TOKEN`; the database is shared with the IELTS site, so every key starts with `naati:`) and Gmail (`GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD`; `GMAIL_SENDER` is read for either). Without these settings the site works, and plans stay in the browser. A changed setting takes effect only after the next deployment. `GET /api/account` then says whether accounts and emails are on.
+
+## Vocabulary
+
+- `src/content/words.js` holds the English terms and their meanings by topic. `src/content/words/<code>.js` holds one language: one line for each topic, in the same order, with `|` between the words. Add terms only at the end of a topic, because saved progress uses the position (`health.3`). `scripts/check-content.mjs` checks the length of every line.
+- A language without a file still works: people see the English terms and add their own words. No list has been checked by a native speaker yet.
+- What somebody knows is kept under `words:<language>` in the browser (`src/lib/store.js`) and goes to the account with the results. A word that was right comes back after 1, 3, 7, 16 and 35 days (`src/lib/words.js`). A quiz is saved as a result with the id `words-<topic>`.

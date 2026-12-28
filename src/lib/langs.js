@@ -55,7 +55,7 @@ ur Urdu اردو rtl
 vi Vietnamese Tiếng_Việt
 yo Yoruba Yorùbá
 af Afrikaans Afrikaans`;
-export const LANGS = rows.split('\n').map((r) => { const [code, name, native, a, b] = r.split(' '); const rtl = a === 'rtl'; return { code, name, native: native.replace('_', ' '), dir: rtl ? 'rtl' : 'ltr', speech: (rtl ? b : a) || code, pack: PACKS[code]?.dialogues || [], audio: !!PACKS[code]?.audio }; }).sort((x, y) => x.name.localeCompare(y.name));
+export const LANGS = rows.split('\n').map((r) => { const [code, name, native, a, b] = r.split(' '); const rtl = a === 'rtl'; return { code, name, native: native.replace('_', ' '), dir: rtl ? 'rtl' : 'ltr', speech: (rtl ? b : a) || code, pack: PACKS[code]?.dialogues || [], audio: !!PACKS[code]?.audio, words: !!PACKS[code]?.words }; }).sort((x, y) => x.name.localeCompare(y.name));
 export const langOf = (code) => LANGS.find((l) => l.code === code) || null;
 /** Full test: both directions are written. Half: only the English lines, which work for every language. */
 export const isFull = (code) => (langOf(code)?.pack.length || 0) >= 2;

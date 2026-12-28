@@ -8,7 +8,7 @@ import { dayOf } from '../lib/today.js';
 export function useDone() {
   const [keys, set] = useState(doneTasks);
   const from = profile()?.start, tries = attempts();
-  const is = (t) => keys[t.key] ?? ((t.kind === 'exam' || t.kind === 'drill') && tries.some((a) => a.lang === t.lang && a.id === t.id && dayOf(a.date) >= from));
+  const is = (t) => keys[t.key] ?? ((t.kind === 'exam' || t.kind === 'drill' || t.kind === 'words') && tries.some((a) => a.lang === t.lang && a.id === t.id && dayOf(a.date) >= from));
   return [is, (t) => { const k = { ...keys, [t.key]: !is(t) }; set(k); setDone(k); }];
 }
 

@@ -16,14 +16,14 @@ export function makePlan(p) {
   const rnd = rng(p.seed || 1), L = p.lang, name = langOf(L)?.name || '', full = isFull(L), mix = (a) => a.map((x) => [rnd(), x]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
   // somebody close to the target needs more full tests, somebody far away needs more drills
   const prev = p.prev ? p.prev[0] + p.prev[1] : null, gap = prev == null ? 15 : Math.max(0, p.target - prev), buildShare = gap > 20 ? 0.6 : gap > 8 ? 0.5 : 0.35;
-  const tests = series(L, 20, rnd), kinds = [...mix(['num', 'cond', 'long', 'list']), ...mix(['ask', 'term', 'idiom'])], topics = mix(Object.keys(DOMAINS).filter((d) => INDEX.some((x) => x.domain === d)));
+  const tests = series(L, 20, rnd), kinds = [...mix(['num', 'cond', 'long', 'list']), ...mix(['ask', 'term', 'idiom'])], topics = mix(Object.keys(DOMAINS));
   let nt = 0, nk = 0, nw = 0, ns = 0;
   const test = () => { const id = tests[nt++ % tests.length]; return { kind: 'exam', id, lang: L, mins: 40, to: `/practice/${L}/${id}`, text: `${full ? 'Full test' : 'Two dialogues, English into ' + name}: ${id.split('-').map((i) => INDEX.find((d) => d.id === +i).title).join(', then ')}. Then mark every segment` }; };
   const single = () => { const id = tests[nt++ % tests.length].split('-')[0]; return { kind: 'exam', id, lang: L, mins: 20, to: `/practice/${L}/${id}`, text: `One dialogue in practice mode: ${INDEX.find((d) => d.id === +id).title}` }; };
   const learn = (k) => ({ kind: 'learn', mins: 15, to: `/learn/segments#${k}`, text: `Method: ${KINDS[k].toLowerCase()}` });
   const dir = p.weak === 'E' || p.weak === 'L' ? p.weak : null;
   const drill = (k) => ({ kind: 'drill', id: `drill-${k}`, lang: L, mins: 15, to: `/practice/${L}/drill/${k}${full && dir ? `?from=${dir}` : ''}`, text: `Drill: 8 segments with ${KINDS[k].toLowerCase()}${full && dir ? (dir === 'E' ? `, into ${name}` : ', into English') : ''}` });
-  const words = () => { const d = topics[nw++ % topics.length]; return { kind: 'words', mins: 15, to: `/words/${d}`, text: `Vocabulary: ${DOMAINS[d].toLowerCase()}` }; };
+  const words = () => { const d = topics[nw++ % topics.length]; return { kind: 'words', id: `words-${d}`, lang: L, mins: 15, to: `/words/${d}`, text: `Vocabulary: ${DOMAINS[d].toLowerCase()}. Cards, then the quiz` }; };
   const skill = () => { const [id, text] = SKILLS[ns++ % SKILLS.length]; return { kind: 'learn', mins: 15, to: `/learn/skills#${id}`, text }; };
   const days = Array.from({ length: n }, (_, i) => ({ date: addDays(p.start, i), tasks: [] }));
   const isEve = (i) => last && i === n - 1, isRest = (i) => n > 9 && i % 7 === 6 && !isEve(i), study = days.map((_, i) => i).filter((i) => !isEve(i) && !isRest(i));
@@ -35,6 +35,8 @@ export function makePlan(p) {
     d.phase = last && j >= rest - 4 ? 'last' : 'exam';
     if (j % 2) d.tasks.push(drill(kinds[nk++ % kinds.length]), words(), skill()); else d.tasks.push(test(), words());
   });
+  // every study day has words in it: the test is decided by terms you can say without thinking. Added last, so that ticks on older plans stay on the same tasks
+  study.forEach((i) => { if (!days[i].tasks.some((x) => x.kind === 'words')) days[i].tasks.push(words()); });
   days.forEach((d, i) => {
     if (isRest(i)) { d.rest = true; d.tasks.push({ kind: 'rest', mins: 0, text: `Rest day. Radio news in English or ${name} is enough` }); }
     if (isEve(i)) { d.phase = 'last'; d.tasks.push({ kind: 'learn', mins: 15, to: '/learn/test-day', text: 'Read the test-day checklist and set up your room' }, { kind: 'rest', mins: 0, text: 'No full tests today. Charge both devices and go to bed early' }); }

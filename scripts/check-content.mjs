@@ -2,6 +2,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import D from '../src/content/dialogues.js';
 import { KINDS, DOMAINS } from '../src/content/kinds.js';
+import WORDS from '../src/content/words.js';
 const VOICES = JSON.parse(readFileSync(new URL('./voices.json', import.meta.url)));
 let bad = 0; const err = (m) => { bad++; console.log('✗', m); };
 const words = (s) => s.split(/\s+/).length;
@@ -25,4 +26,10 @@ for (const f of readdirSync(new URL('../src/content/lang/', import.meta.url)).fi
     d.segs.forEach((s) => { const a = `${s.who === 'E' ? 'en' : L.code}/${d.id}-${s.n}.mp3`; const p = new URL(`../public/audio/${a}`, import.meta.url); if ((!existsSync(p) || statSync(p).size < 4000) && (s.who === 'E' || VOICES[L.code])) err(`missing recording ${a}`); });
   }
 }
-console.log(`${D.length} dialogues, ${D.reduce((n, d) => n + d.segs.length, 0)} segments, ${bad} problems`); process.exit(bad ? 1 : 0);
+let lists = 0; const topics = Object.values(WORDS);
+for (const f of readdirSync(new URL('../src/content/words/', import.meta.url))) {
+  const lines = (await import(`../src/content/words/${f}`)).default.trim().split('\n').map((l) => l.split('|')); lists++;
+  if (lines.length !== topics.length) err(`words/${f}: ${lines.length} topics, needs ${topics.length}`);
+  lines.forEach((l, i) => { if (l.length !== topics[i]?.length || l.some((x) => !x.trim())) err(`words/${f}: line ${i + 1} has ${l.length} words, needs ${topics[i]?.length}`); });
+}
+console.log(`${lists} word lists`); console.log(`${D.length} dialogues, ${D.reduce((n, d) => n + d.segs.length, 0)} segments, ${bad} problems`); process.exit(bad ? 1 : 0);

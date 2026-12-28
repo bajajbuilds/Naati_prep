@@ -22,7 +22,7 @@ const listeners = new Set(); export const onAttempt = (f) => listeners.add(f);
 // Pages that show results draw again when the results or the unfinished tests change.
 const views = new Set(); let version = 0; const changed = () => { version++; views.forEach((f) => f()); };
 export const useSaved = () => useSyncExternalStore((f) => { views.add(f); return () => views.delete(f); }, () => version);
-const MAX = 200, newest = (l) => l.sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, MAX);
+const MAX = 400, newest = (l) => l.sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, MAX);
 export const attempts = () => read(KEY, []);
 const store = (l) => { write(KEY, newest(l)); changed(); listeners.forEach((f) => f()); };
 /** Saves a result, or changes the one with the same date. The date is its key. */
@@ -48,9 +48,20 @@ export const seenIds = (lang) => read(SEEN + lang, []);
 export const markSeen = (lang, ids) => write(SEEN + lang, [...new Set([...ids, ...seenIds(lang)])]);
 /** Challenge types with less than 80% of the meaning kept, weakest first. */
 export function weakKinds(lang) {
-  const agg = {}; attempts().filter((a) => a.lang === lang).slice(0, 15).forEach((a) => Object.entries(a.byKind || {}).forEach(([k, v]) => { const o = (agg[k] ||= { r: 0, t: 0 }); o.r += v.right; o.t += v.total; }));
+  const agg = {}; attempts().filter((a) => a.lang === lang && a.byKind).slice(0, 15).forEach((a) => Object.entries(a.byKind || {}).forEach(([k, v]) => { const o = (agg[k] ||= { r: 0, t: 0 }); o.r += v.right; o.t += v.total; }));
   return Object.entries(agg).filter(([, v]) => v.r / v.t < 0.8).sort((a, b) => a[1].r / a[1].t - b[1].r / b[1].t).slice(0, 3).map(([k]) => k);
 }
+// Vocabulary, for each language: { "health.3": { b: how many times in a row it was known, t: when, o: the person's own word, ot: when } }.
+const WORDS = 'words:';
+export const readWords = (lang) => read(WORDS + lang, {});
+export const saveWord = (lang, key, v) => { const all = readWords(lang); write(WORDS + lang, { ...all, [key]: { ...all[key], ...v } }); changed(); listeners.forEach((f) => f()); };
+export const allWords = () => Object.fromEntries(keysOf(who).map((k) => k.slice(at('', who).length)).filter((k) => k.startsWith(WORDS)).map((k) => [k.slice(WORDS.length), read(k, {})]));
+/** Words from the account. The latest answer and the latest own word win, each by its own time. */
+export const mergeWords = (more) => {
+  let any = false;
+  Object.entries(more || {}).forEach(([lang, list]) => { const mine = readWords(lang), out = { ...mine }; let here = false; Object.entries(list).forEach(([k, v]) => { const was = mine[k] || {}, n = { ...was }; if ((v.t || 0) > (was.t || 0)) { n.b = v.b; n.t = v.t; } if ((v.ot || 0) > (was.ot || 0)) { n.o = v.o; n.ot = v.ot; } if (n.t !== was.t || n.ot !== was.ot) { out[k] = n; here = true; } }); if (here) { write(WORDS + lang, out); any = true; } });
+  if (any) changed();
+};
 /** The language a guest chose. Somebody with a plan uses the language in their profile. */
 export const guestLang = () => read('lang', null);
 export const setGuestLang = (l) => write('lang', l);

@@ -1,6 +1,6 @@
 // The person's profile, kept in this browser and, if they gave an email address, on the server too.
 import { useSyncExternalStore } from 'react';
-import { adoptGuest, attempts, erase, guestLang, mergeAttempts, onAttempt, people, person, readDone, savePeople, setGuestLang, setPerson, writeDone } from './store.js';
+import { adoptGuest, allWords, attempts, erase, guestLang, mergeAttempts, mergeWords, onAttempt, people, person, readDone, savePeople, setGuestLang, setPerson, writeDone } from './store.js';
 import { newSeed } from './today.js';
 
 export const DEFAULT_TARGET = 70;
@@ -40,8 +40,8 @@ export function syncResults() {
   clearTimeout(timer);
   timer = setTimeout(async () => {
     const id = person(), token = profile()?.token; if (!token) return;
-    try { const r = await api({ action: 'results', token, results: attempts() }); if (person() === id) mergeAttempts(r.results); } catch { /* try again next time */ }
-  }, 400);
+    try { const r = await api({ action: 'results', token, results: attempts(), words: allWords() }); if (person() === id) { mergeAttempts(r.results); mergeWords(r.words); } } catch { /* try again next time */ }
+  }, 1200);
 }
 onAttempt(syncResults);
 
@@ -60,7 +60,7 @@ export async function signIn(token) {
     const mine = people().find((x) => x.profile.token === token) || people().find((x) => !x.profile.token && x.profile.seed === p.seed && x.profile.email === p.email);
     if (mine) { savePeople(people().map((x) => (x === mine ? { id: mine.id, profile: p } : x))); setPerson(mine.id); }
     else { const id = newId(); savePeople([...people(), { id, profile: p }]); setPerson(id); }
-    linkState = null; mergeAttempts(r.results); tell(); syncResults();
+    linkState = null; mergeAttempts(r.results); mergeWords(r.words); tell(); syncResults();
   } catch (e) { linkState = e.status === 404 ? 'gone' : 'error'; tell(); }
 }
 export const useLinkState = () => useSyncExternalStore(watch, () => linkState);

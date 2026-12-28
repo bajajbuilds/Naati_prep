@@ -6,7 +6,7 @@ writeFileSync(at('index.js'), `${note}export default [\n${D.map((d) => `  ${JSON
 const packs = {};
 for (const f of readdirSync(at('lang/')).filter((x) => x.endsWith('.js')).sort()) {
   const L = (await import(at(`lang/${f}`))).default, ids = Object.keys(L.dialogues).map(Number);
-  packs[L.code] = { dialogues: ids, audio: ids.every((i) => D.find((d) => d.id === i).segs.every((s) => s.who === 'E' || existsSync(new URL(`../public/audio/${L.code}/${i}-${s.n}.mp3`, import.meta.url)))) };
+  packs[L.code] = { dialogues: ids, words: existsSync(at(`words/${L.code}.js`)), audio: ids.every((i) => D.find((d) => d.id === i).segs.every((s) => s.who === 'E' || existsSync(new URL(`../public/audio/${L.code}/${i}-${s.n}.mp3`, import.meta.url)))) };
 }
 writeFileSync(at('packs.js'), `${note}export default {\n${Object.entries(packs).map(([k, v]) => `  ${k}: ${JSON.stringify(v)}`).join(',\n')}\n};\n`);
 console.log(D.length, 'dialogues;', Object.entries(packs).map(([k, v]) => `${k} ${v.dialogues.length}${v.audio ? '' : ' (device voice)'}`).join(', '));
