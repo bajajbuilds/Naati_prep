@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import { site } from './http.js';
 import { makePlan, niceDate } from '../src/lib/plan.js';
 
 // The address belongs in GMAIL_ADDRESS and the app password in GMAIL_APP_PASSWORD. Each is recognised by its shape,
@@ -7,7 +8,6 @@ const saved = () => [process.env.GMAIL_ADDRESS, process.env.GMAIL_APP_PASSWORD, 
 const address = () => saved().find((x) => x.includes('@'));
 const password = () => saved().map((x) => x.replace(/\s/g, '')).find((x) => /^[a-z]{16}$/i.test(x));
 export const hasMail = () => !!(address() && password());
-export const site = () => process.env.SITE_URL || `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || 'localhost'}`;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const INK = '#14213d', SOFT = '#5a6478', TEAL = '#0b5d57', RULE = '#dfe4ee';
 

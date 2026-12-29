@@ -1,15 +1,14 @@
 // Accounts without passwords. The key is a random token that is sent by email. Only a hash of it is stored.
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { hasStore, overLimit, redis } from '../server/redis.js';
 import { hasMail, sendPlan } from '../server/email.js';
+import { caller, fail, fromSite, hash, json } from '../server/http.js';
 import { KINDS } from '../src/content/kinds.js';
 import { langOf } from '../src/lib/langs.js';
+import { dialogue } from '../src/lib/mix.js';
 import WORDS from '../src/content/words.js';
 
 const DAY = 86400, NEW = 7 * DAY, KEEP = 400 * DAY, MAX = 400;
-const hash = (s) => createHash('sha256').update(s).digest('hex');
-const json = (b, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
-const fail = (error, status = 400) => json({ error }, status);
 const isDate = (s) => typeof s === 'string' && /^20\d\d-\d\d-\d\d$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().startsWith(s);
 const mark = (x) => Number.isInteger(x) && x >= 0 && x <= 45;
 
@@ -31,18 +30,25 @@ const isEmail = (s) => typeof s === 'string' && s.length <= 120 && /^[^\s@<>,;:"
 function cleanResults(list) {
   if (!Array.isArray(list)) return [];
   const num = (x, max) => (typeof x === 'number' && x >= 0 && x <= max ? x : undefined);
-  return list.slice(0, MAX).filter((a) => a && langOf(a.lang) && /^(\d{1,3}(-\d{1,3})?|(drill|words)-[a-z]{2,12})$/.test(String(a.id)) && typeof a.date === 'string' && !Number.isNaN(Date.parse(a.date))).map((a) => ({
+  return list.slice(0, MAX).filter((a) => a && langOf(a.lang) && /^(\d{1,3}(-\d{1,3})?|(drill|words|cards)-[a-z]{2,12})$/.test(String(a.id)) && typeof a.date === 'string' && !Number.isNaN(Date.parse(a.date))).map((a) => ({
     lang: a.lang, id: a.id, mode: a.mode === 'exam' ? 'exam' : 'practice', half: a.half === true || undefined, scores: Array.isArray(a.scores) && a.scores.length <= 2 && a.scores.every(mark) ? a.scores : null, right: num(a.right, 500), total: num(a.total, 500), minutes: num(a.minutes, 1000), date: new Date(a.date).toISOString(), pauses: num(a.pauses, 500), note: typeof a.note === 'string' ? a.note.slice(0, 1000) : undefined, edited: typeof a.edited === 'string' && !Number.isNaN(Date.parse(a.edited)) ? new Date(a.edited).toISOString() : undefined,
     byKind: a.byKind && typeof a.byKind === 'object' ? Object.fromEntries(Object.entries(a.byKind).filter(([k, v]) => KINDS[k] && v && num(v.right, 500) != null && num(v.total, 500) != null).map(([k, v]) => [k, { right: v.right, total: v.total }])) : undefined
   }));
 }
 
+/** "health.3" is a word, "line.7-2" a line of a dialogue, and "tip.num" a tip. */
+function isCard(k) {
+  const [group, i, more] = k.split('.'); if (more != null || !i) return false;
+  if (group === 'line') return /^\d{1,3}-\d{1,2}$/.test(i) && !!dialogue(i.split('-')[0]);
+  if (group === 'tip') return Object.hasOwn(KINDS, i);
+  return Object.hasOwn(WORDS, group) && /^(0|[1-9]\d?)$/.test(i) && !!WORDS[group][+i];
+}
 /** What the person knows, for each language: { "health.3": { b, t, o, ot } }. See src/lib/store.js. */
 function cleanWords(w) {
   const out = {}, now = Date.now() + 6e5, time = (x) => Number.isInteger(x) && x > 0 && x <= now;
   if (w && typeof w === 'object') for (const [l, list] of Object.entries(w)) {
     if (!langOf(l) || !list || typeof list !== 'object') continue; out[l] = {};
-    for (const [k, v] of Object.entries(list)) { const [topic, i] = k.split('.'); if (!v || !Object.hasOwn(WORDS, topic) || !/^\d{1,2}$/.test(i) || !WORDS[topic][+i]) continue; const x = {}; if (time(v.t) && Number.isInteger(v.b) && v.b >= 0 && v.b <= 5) { x.b = v.b; x.t = v.t; } if (time(v.ot) && typeof v.o === 'string') { x.o = v.o.slice(0, 80); x.ot = v.ot; } if (x.t || x.ot) out[l][`${topic}.${+i}`] = x; }
+    for (const [k, v] of Object.entries(list)) { if (!v || !isCard(k)) continue; const x = {}; if (time(v.t) && Number.isInteger(v.b) && v.b >= 0 && v.b <= 5) { x.b = v.b; x.t = v.t; } if (time(v.ot) && typeof v.o === 'string') { x.o = v.o.slice(0, 80); x.ot = v.ot; } if (x.t || x.ot) out[l][k] = x; }
   }
   return out;
 }
@@ -65,12 +71,10 @@ export async function GET() { return json({ accounts: hasStore(), email: hasStor
 
 export async function POST(req) {
   if (!hasStore()) return fail('Accounts are not switched on yet.', 503);
-  const origin = req.headers.get('origin'), host = req.headers.get('x-forwarded-host') || req.headers.get('host');
-  let same = false; try { same = !!origin && new URL(origin).host === host; } catch { /* not a web address */ }
-  if (!same) return fail('This request did not come from the site.', 403);
+  if (!fromSite(req)) return fail('This request did not come from the site.', 403);
   const raw = await req.text(); if (raw.length > 900000) return fail('Too much data.', 413);
   let b; try { b = JSON.parse(raw); } catch { return fail('The request could not be read.'); }
-  const ip = hash(`ip:${(req.headers.get('x-real-ip') || req.headers.get('x-forwarded-for') || '').split(',')[0].trim()}`).slice(0, 24);
+  const ip = caller(req);
   try {
     if (await overLimit(`any:${ip}`, 300, 3600)) return fail('Too many requests. Please wait an hour.', 429);
     if (b.action === 'create') {

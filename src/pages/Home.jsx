@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Tasks, useDone } from '../components/Day.jsx';
 import LangStart from '../components/LangStart.jsx';
+import TodayCards from '../components/TodayCards.jsx';
 import People from '../components/People.jsx';
 import { OpenTests, Results, ScoreTrend, TimeSpent } from '../components/Summary.jsx';
 import { KINDS } from '../content/kinds.js';
@@ -31,6 +32,7 @@ function Dashboard({ p, l }) {
       <p>You know {known} of {TERMS.length} words in the {langOf(l).name} vocabulary list.{known < TERMS.length && <> <Link to="/words/mix/cards">Learn the next 20</Link></>}</p>
       {last && <p>Your latest full test was {last.total} of 90, {last.pass ? 'which is a pass' : last.total >= PASS ? `but one dialogue was below ${EACH}, so it is not a pass yet` : `${plural(PASS - last.total, 'mark')} short of a pass`}. {tests.length > 1 && trendText(tests.map(valueOf).reverse(), 'test')}{last.total < goal && ` You are ${plural(goal - last.total, 'mark')} from your target of ${goal}.`}</p>}
       {weak && <p>You lose the most in {KINDS[weak.k].toLowerCase()}: {weak.pct}% of the meaning kept. <Link to={`/practice/${l}/drill/${weak.k}`}>Practise that now</Link></p>}</div>
+    <h2>Today's flashcards</h2><TodayCards lang={l} /><p><Link to="/cards">Flashcards and lock screen reminders</Link></p>
     <div className="score">{last && <div><b>{last.total}</b><span>of 90, latest test</span></div>}<div><b>{byWeek(list, now, 1)[0].n}</b><span>practices this week</span></div><div><b>{list.length}</b><span>in total</span></div>{left > 0 && <div><b>{left}</b><span>{left === 1 ? 'day' : 'days'} to the test</span></div>}</div>
     <OpenTests />
     {p && <div className="todaybox"><h2>Today</h2>{day ? <Tasks {...{ day, is, toggle }} /> : <p>This plan has ended. <Link to="/plan">Make the next one</Link> from the latest results.</p>}</div>}
@@ -47,7 +49,7 @@ export default function Home() {
   return <main>{mine && <Dashboard key={`${person()}${p?.seed}`} p={p} l={l} />}<section className={`wrap hero ${mine ? 'again' : ''}`}>{mine ? <h2>Start something new</h2> : <><h1>Get ready for CCL {langOf(l).name}</h1>
     <p className="lead">Learn the words first. Then hear each segment, interpret it aloud, and see your score out of 90, with a different test every time.</p>
     <div className="talk" aria-hidden="true"><p className="e">I'm the duty lawyer today, and my service is free.</p><p className="me">The same, in {langOf(l).name}</p></div></>}
-    <div className="row"><Link className="btn big" to="/words">Learn the vocabulary</Link><button className="btn ghost big" onClick={() => nav(`/practice/${l}/new`)}>Take a test now</button><Link className="btn ghost big" to={p ? '/plan' : '/start'}>{p ? 'Open my plan' : 'Make my study plan'}</Link></div></section>
+    <div className="row"><Link className="btn big" to="/cards">Start with flashcards</Link><Link className="btn ghost big" to="/words">Learn the vocabulary</Link><button className="btn ghost big" onClick={() => nav(`/practice/${l}/new`)}>Take a test now</button><Link className="btn ghost big" to={p ? '/plan' : '/start'}>{p ? 'Open my plan' : 'Make my study plan'}</Link></div></section>
     <section className="band-alt"><div className="wrap two-col"><div><h2>Practise like the real test</h2><p>Two dialogues, segments of up to 35 words, a chime, five seconds to start, and one free repeat in each dialogue.</p><ul className="plain"><li><Link to="/practice">Full tests and single dialogues</Link>, mixed from {usable(l).length} dialogues</li><li><Link to="/practice#drills">Drills</Link> for one kind of difficulty</li><li><Link to="/progress">Results</Link>, with graphs, your own notes and the kinds of segments that cost you marks</li></ul></div>
       <div><h2>Learn how to answer</h2><p>For every kind of segment: the method, what to write in your notes, and a weak and a strong answer.</p><ul className="plain"><li><Link to="/learn/segments">Methods for every kind of segment</Link></li><li><Link to="/learn/skills">Notes, memory and repeats</Link></li><li><Link to="/learn/samples">Sample answers</Link></li><li><Link to="/words">Vocabulary</Link>, {TERMS.length} terms in English and {langOf(l).name}</li></ul></div></div></section></main>;
 }

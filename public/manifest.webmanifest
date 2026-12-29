@@ -7,5 +7,5 @@
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
     { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
-  "shortcuts": [{ "name": "Take a test", "url": "/practice" }, { "name": "My plan", "url": "/plan" }]
+  "shortcuts": [{ "name": "Flashcards", "url": "/cards" }, { "name": "Take a test", "url": "/practice" }, { "name": "My plan", "url": "/plan" }]
 }

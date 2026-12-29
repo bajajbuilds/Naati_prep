@@ -12,3 +12,19 @@ self.addEventListener('fetch', (e) => {
   // built files never change under the same name
   else if (u.pathname.startsWith('/assets/')) e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((r) => keep(e.request, r))));
 });
+
+// Flashcard reminders. Tapping one opens that set of cards.
+self.addEventListener('push', (e) => {
+  let n = {}; try { n = e.data.json().notification || {}; } catch { /* show the plain one */ }
+  e.waitUntil(Promise.all([
+    self.registration.showNotification(n.title || 'Your flashcards are ready', { body: n.body || 'Tap to start.', icon: '/icon-192.png', tag: 'cards', renotify: true, data: { url: n.navigate || '/cards' } }),
+    self.navigator.setAppBadge?.(1).catch(() => {})
+  ]));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close(); const u = new URL(e.notification.data?.url || '/cards', location.origin), to = u.pathname + u.search;
+  e.waitUntil((async () => {
+    const open = (await self.clients.matchAll({ type: 'window' }))[0]; if (!open) return self.clients.openWindow(to);
+    await open.focus().catch(() => {}); open.postMessage({ go: to });
+  })());
+});

@@ -48,6 +48,21 @@
   "functions": {
     "api/account.js": {
       "maxDuration": 30
+    },
+    "api/push.js": {
+      "maxDuration": 30,
+      "includeFiles": "src/content/words/*.js"
+    },
+    "api/remind.js": {
+      "maxDuration": 60,
+      "includeFiles": "src/content/words/*.js"
+    }
+  },
+  "schedules": {
+    "card-reminders": {
+      "schedule": "*/15 * * * *",
+      "path": "/api/remind",
+      "requestMethod": "GET"
     }
   }
 }

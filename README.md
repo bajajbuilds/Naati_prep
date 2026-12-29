@@ -41,3 +41,12 @@ As on the IELTS site: no passwords, the link in the email is the key, and only a
 - `src/content/words.js` holds the English terms and their meanings by topic. `src/content/words/<code>.js` holds one language: one line for each topic, in the same order, with `|` between the words. Add terms only at the end of a topic, because saved progress uses the position (`health.3`). `scripts/check-content.mjs` checks the length of every line.
 - A language without a file still works: people see the English terms and add their own words. No list has been checked by a native speaker yet.
 - What somebody knows is kept under `words:<language>` in the browser (`src/lib/store.js`) and goes to the account with the results. A word that was right comes back after 1, 3, 7, 16 and 35 days (`src/lib/words.js`). A quiz is saved as a result with the id `words-<topic>`.
+
+## Flashcards and reminders
+
+- `/cards` has a morning and an evening set (10, 20 or 30 cards), and a deck for each topic, for the dialogue lines and for the test tips. `src/lib/cards.js` makes the cards from the word lists, the dialogues, `src/content/examples.js` ("Word in use") and the tips in `learn.js`.
+- Progress is kept with the words (`health.3`, `line.7-2`, `tip.num`) and follows the account. A finished set is a result with the id `cards-<set>`. An unfinished set stays on the device.
+- Reminders use web push. An iPhone allows them only after the site was added to the Home Screen (iOS 16.4 or later). They need no account: `api/push.js` stores the device's push address, language, time zone and times in Redis (`naati:push`).
+- Vercel calls `api/remind.js` every 15 minutes ("schedules" in `vercel.json`). Each reminder goes out once a day. It stops after 21 days without a visit, and is deleted after 90 days or when the push service says that the device is gone.
+- The signing keys are made on first use and kept in Redis (`naati:push:keys`). If they are deleted, everybody has to turn the reminders on again.
+- `GET /api/push` shows when the schedule last ran (`ran`).

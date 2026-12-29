@@ -67,3 +67,13 @@ export const guestLang = () => read('lang', null);
 export const setGuestLang = (l) => write('lang', l);
 export const readDone = () => read(DONE, null);
 export const writeDone = (v) => write(DONE, v);
+// Flashcards: the choices for a set, and the set that is not finished yet, so that closing the app loses nothing.
+export const CARD_SIZES = [10, 20, 30];
+export const cardPrefs = () => ({ n: 20, first: 'en', ...read('cardprefs', {}) });
+export const saveCardPrefs = (v) => { write('cardprefs', { ...cardPrefs(), ...v }); changed(); };
+export const openSets = () => read('cardsets', []);
+export const saveSet = (s) => { write('cardsets', [s, ...openSets().filter((x) => !(x.lang === s.lang && x.slot === s.slot))].slice(0, 6)); changed(); };
+export const dropSet = (lang, slot) => { write('cardsets', openSets().filter((x) => !(x.lang === lang && x.slot === slot))); changed(); };
+// Reminders belong to the device, not to a person.
+export const readPush = () => raw('push');
+export const writePush = (v) => put('push', v);

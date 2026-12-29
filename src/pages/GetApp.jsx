@@ -10,6 +10,7 @@ export default function GetApp() {
     <div className="two-col"><section><h2>iPhone and iPad</h2><ol><li>Open this page in Safari.</li><li>Tap the Share button (a square with an arrow).</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol></section>
       <section><h2>Android</h2><ol><li>Open this page in Chrome.</li><li>Open the menu (three dots).</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li></ol></section>
       <section><h2>Windows, Mac and Chromebook</h2><ol><li>Open this page in Chrome or Edge.</li><li>Click the install icon at the right of the address bar.</li><li>In Safari on a Mac, choose <b>File</b>, then <b>Add to Dock</b>.</li></ol></section></div>
+    <h2>Flashcards on your lock screen</h2><p>In the app, open <Link to="/cards">Flashcards</Link> and turn on the reminders. Twice a day a word pops up, and a tap opens your set. On an iPhone this works only from the Home Screen icon, with iOS 16.4 or later.</p>
     <h2>Bring your plan with you</h2><p>If you have a plan already, the app may start empty. Copy the <b>Open my plan</b> link from your email, then paste it on the <Link to="/plan">plan page</Link> in the app.</p>
     <h2>Without a connection</h2><p>Pages you have opened before still work. Recordings need a connection.</p></main>;
 }

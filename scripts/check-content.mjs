@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import D from '../src/content/dialogues.js';
 import { KINDS, DOMAINS } from '../src/content/kinds.js';
 import WORDS from '../src/content/words.js';
+import EXAMPLES from '../src/content/examples.js';
 const VOICES = JSON.parse(readFileSync(new URL('./voices.json', import.meta.url)));
 let bad = 0; const err = (m) => { bad++; console.log('✗', m); };
 const words = (s) => s.split(/\s+/).length;
@@ -32,4 +33,5 @@ for (const f of readdirSync(new URL('../src/content/words/', import.meta.url))) 
   if (lines.length !== topics.length) err(`words/${f}: ${lines.length} topics, needs ${topics.length}`);
   lines.forEach((l, i) => { if (l.length !== topics[i]?.length || l.some((x) => !x.trim())) err(`words/${f}: line ${i + 1} has ${l.length} words, needs ${topics[i]?.length}`); });
 }
+for (const [t, list] of Object.entries(WORDS)) { if (EXAMPLES[t]?.length !== list.length) err(`examples: ${t} has ${EXAMPLES[t]?.length} sentences, needs ${list.length}`); list.forEach(([en], i) => { const x = EXAMPLES[t]?.[i]?.split('*'); if (x?.length !== 3 || !x[1].toLowerCase().startsWith(en.toLowerCase())) err(`examples: ${t}.${i} needs *${en}*`); }); }
 console.log(`${lists} word lists`); console.log(`${D.length} dialogues, ${D.reduce((n, d) => n + d.segs.length, 0)} segments, ${bad} problems`); process.exit(bad ? 1 : 0);
