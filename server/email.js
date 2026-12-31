@@ -27,9 +27,11 @@ export function planEmail(p, token) {
   return { subject: `Your NAATI CCL study plan: ${plan.length === 28 ? 'the next four weeks' : `${plan.length} ${plan.length === 1 ? 'day' : 'days'} to go`}`, html, text };
 }
 
-export async function sendPlan(p, email, token) {
-  const user = address(), pass = password();
+const transport = () => {
   const local = process.env.SMTP_TEST_PORT; // only for tests on this computer
-  const t = nodemailer.createTransport(local ? { host: '127.0.0.1', port: +local, secure: false, ignoreTLS: true } : { host: 'smtp.gmail.com', port: 465, secure: true, auth: { user, pass }, connectionTimeout: 10000, socketTimeout: 15000 });
-  await t.sendMail({ from: { name: 'CCL Prep', address: user }, to: { name: '', address: email }, ...planEmail(p, token) });
-}
+  return nodemailer.createTransport(local ? { host: '127.0.0.1', port: +local, secure: false, ignoreTLS: true } : { host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: address(), pass: password() }, connectionTimeout: 10000, socketTimeout: 15000 });
+};
+export const deliver = ({ name, to, ...mail }) => transport().sendMail({ from: { name, address: address() }, to: { name: '', address: to }, ...mail });
+/** Signs in to Gmail without sending anything. */
+export const mailWorks = () => transport().verify().then(() => true, (e) => { console.warn('Gmail check:', e.code || '', e.responseCode || ''); return false; });
+export const sendPlan = (p, email, token) => deliver({ name: 'CCL Prep', to: email, ...planEmail(p, token) });
